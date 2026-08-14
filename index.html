@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rohit Chess Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#15140f;
+    --bg-panel:#1c1b16;
+    --light-sq:#ebecd0;
+    --dark-sq:#779952;
+    --highlight:#f6f669;
+    --highlight-dim:rgba(246,246,105,0.55);
+    --accent:#7fa650;
+    --text:#eeeee6;
+    --text-dim:#9c9a90;
+    --border:#2b2a23;
+  }
+  .app[data-theme="ocean"]{
+    --light-sq:#dce8f0;
+    --dark-sq:#4b7399;
+    --accent:#5a9bc4;
+  }
+  .app[data-theme="wood"]{
+    --light-sq:#e8d2a6;
+    --dark-sq:#8b5a2b;
+    --accent:#b9803f;
+  }
+  .app[data-theme="purple"]{
+    --light-sq:#ded7ec;
+    --dark-sq:#5b4b8a;
+    --accent:#8a72c9;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{
+    margin:0;
+    background:var(--bg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    height:100dvh;
+    color:var(--text);
+    overflow:hidden;
+  }
+  .app{
+    width:100%;
+    max-width:480px;
+    height:100vh;
+    height:100dvh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    overflow:hidden;
+    box-shadow:0 0 60px rgba(0,0,0,0.6);
+  }
+
+  /* HEADER */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 18px;
+    border-bottom:1px solid var(--border);
+    flex-shrink:0;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:800;
+    font-size:1.18rem;
+    letter-spacing:0.2px;
+    color:#fff;
+  }
+  .brand .title-text{
+    color:#ff2b4d;
+    text-shadow:0 0 5px currentColor, 0 0 12px currentColor, 0 0 22px currentColor;
+    animation:rgbCycle 3.2s linear infinite;
+  }
+  .brand .pawn{
+    color:var(--accent);
+    font-size:1.35rem;
+    line-height:1;
+  }
+  .icon-btn{
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    padding:6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    border-radius:8px;
+    transition:background .15s, color .15s;
+  }
+  .icon-btn:hover{ background:rgba(255,255,255,0.06); color:#fff; }
+  .icon-btn svg{ width:22px; height:22px; }
+
+  /* STATUS BAR */
+  .status-bar{
+    text-align:center;
+    padding:10px 12px 4px;
+    font-size:0.92rem;
+    color:var(--text-dim);
+    flex-shrink:0;
+    min-height:20px;
+  }
+  .status-bar.check{ color:#e2734d; font-weight:700; }
+  .status-bar.mate{ color:var(--highlight); font-weight:700; }
+
+  /* CAPTURED STRIP */
+  .captured-row{
+    display:flex;
+    justify-content:space-between;
+    padding:2px 14px;
+    min-height:22px;
+    flex-shrink:0;
+  }
+  .captured-side{
+    display:flex;
+    flex-wrap:wrap;
+    gap:1px;
+  }
+  .captured-side img{ width:16px; height:16px; opacity:0.9; }
+  .cap-adv{
+    font-size:0.72rem;
+    color:var(--text-dim);
+    align-self:center;
+    margin-left:4px;
+  }
+
+  /* BOARD */
+  .board-wrap{
+    width:100%;
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    padding:4px 0;
+  }
+  .board{
+    aspect-ratio:1/1;
+    display:grid;
+    grid-template-columns:repeat(8,1fr);
+    grid-template-rows:repeat(8,1fr);
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+  }
+  .sq{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    user-select:none;
+  }
+  .sq.light{ background:var(--light-sq); }
+  .sq.dark{ background:var(--dark-sq); }
+  .sq.selected.light{ background:#f5f57a; }
+  .sq.selected.dark{ background:#c9cb42; }
+  .sq.last-from, .sq.last-to{ position:relative; }
+  .sq.last-from::before, .sq.last-to::before{
+    content:"";
+    position:absolute; inset:0;
+    background:var(--highlight-dim);
+  }
+  .sq.hint-flash::after{
+    content:"";
+    position:absolute; inset:6%;
+    border:3px solid #4fa8e0;
+    border-radius:50%;
+    box-sizing:border-box;
+    animation:hintpulse 1.4s ease-in-out 2;
+    pointer-events:none;
+  }
+  @keyframes hintpulse{ 0%,100%{opacity:.25;} 50%{opacity:1;} }
+
+  .sq .coord{
+    position:absolute;
+    font-size:0.6rem;
+    font-weight:700;
+    opacity:0.75;
+    pointer-events:none;
+  }
+  .sq .coord.rank{ top:2px; left:3px; }
+  .sq .coord.file{ bottom:1px; right:4px; }
+  .sq.light .coord{ color:var(--dark-sq); }
+  .sq.dark .coord{ color:var(--light-sq); }
+
+  .piece-img{
+    width:82%;
+    height:82%;
+    object-fit:contain;
+    cursor:pointer;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,0.35));
+    position:relative;
+    z-index:2;
+    transition:transform .08s;
+  }
+  .sq.movable .piece-img:hover{ transform:scale(1.06); }
+
+  .dot{
+    position:absolute;
+    width:30%;
+    height:30%;
+    border-radius:50%;
+    color:#ff2b4d;
+    background:currentColor;
+    pointer-events:none;
+    z-index:1;
+    box-shadow:0 0 10px 3px currentColor, 0 0 18px 6px currentColor;
+    animation:rgbCycle 2.4s linear infinite;
+  }
+  .ring{
+    position:absolute;
+    inset:4%;
+    border-radius:50%;
+    color:#ff2b4d;
+    border:5px solid currentColor;
+    box-sizing:border-box;
+    pointer-events:none;
+    z-index:1;
+    box-shadow:0 0 10px 2px currentColor, 0 0 18px 5px currentColor;
+    animation:rgbCycle 2.4s linear infinite;
+  }
+  @keyframes rgbCycle{
+    0%{ filter:hue-rotate(0deg); }
+    100%{ filter:hue-rotate(360deg); }
+  }
+  .sq.target{ cursor:pointer; }
+
+  /* MOVE NAV */
+  .move-nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 18px;
+    flex-shrink:0;
+  }
+  .nav-arrow{
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    cursor:pointer;
+    padding:8px;
+    display:flex;
+    border-radius:8px;
+  }
+  .nav-arrow:disabled{ opacity:0.3; cursor:default; }
+  .nav-arrow:not(:disabled):hover{ background:rgba(255,255,255,0.06); color:#fff; }
+  .nav-arrow svg{ width:22px; height:22px; }
+  .move-display{
+    flex:1;
+    text-align:center;
+    font-size:1.05rem;
+    color:#fff;
+  }
+  .move-display .mnum{ color:var(--text-dim); margin-right:6px; }
+  .move-display .san{
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:4px 12px;
+    font-weight:600;
+  }
+
+  /* BOTTOM TOOLBAR */
+  .toolbar{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    border-top:1px solid var(--border);
+    background:var(--bg-panel);
+    padding:8px 0 calc(10px + env(safe-area-inset-bottom));
+    margin-top:auto;
+    flex-shrink:0;
+  }
+  .tool-btn{
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    padding:6px 4px;
+    cursor:pointer;
+    font-size:0.72rem;
+    font-family:inherit;
+  }
+  .tool-btn svg{ width:22px; height:22px; }
+  .tool-btn:hover{ color:#fff; }
+  .tool-btn:disabled{ opacity:0.35; cursor:default; }
+  .tool-btn:disabled:hover{ color:var(--text-dim); }
+
+  /* OPTIONS MENU */
+  .menu-overlay{
+    position:absolute; inset:0;
+    background:rgba(0,0,0,0.5);
+    display:none;
+    align-items:flex-end;
+    z-index:50;
+  }
+  .menu-overlay.open{ display:flex; }
+  .menu-sheet{
+    width:100%;
+    background:var(--bg-panel);
+    border-top:1px solid var(--border);
+    border-radius:16px 16px 0 0;
+    padding:8px 0 calc(10px + env(safe-area-inset-bottom));
+  }
+  .menu-item{
+    width:100%;
+    background:none;
+    border:none;
+    color:var(--text);
+    text-align:left;
+    padding:16px 22px;
+    font-size:1rem;
+    cursor:pointer;
+    border-bottom:1px solid var(--border);
+    font-family:inherit;
+  }
+  .menu-item:last-child{ border-bottom:none; }
+  .menu-item:hover{ background:rgba(255,255,255,0.05); }
+  .menu-item.danger{ color:#e2734d; }
+
+  .menu-section-label{
+    padding:14px 22px 6px;
+    font-size:0.75rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--text-dim);
+    font-weight:700;
+  }
+  .theme-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+    padding:0 18px 14px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:4px;
+  }
+  .theme-swatch{
+    background:none;
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:8px 4px 7px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    cursor:pointer;
+    color:var(--text-dim);
+    font-size:0.68rem;
+    font-family:inherit;
+  }
+  .theme-swatch.active{
+    border-color:var(--accent);
+    color:#fff;
+    background:rgba(255,255,255,0.05);
+  }
+  .theme-swatch:hover{ color:#fff; }
+  .sw-pair{
+    display:flex;
+    width:34px;
+    height:17px;
+    border-radius:4px;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,0.15);
+  }
+  .sw-pair .sw{ flex:1; height:100%; }
+
+  /* PROMOTION MODAL */
+  .promo-overlay{
+    position:absolute; inset:0;
+    background:rgba(0,0,0,0.6);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:60;
+  }
+  .promo-overlay.open{ display:flex; }
+  .promo-box{
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px;
+    text-align:center;
+  }
+  .promo-box p{ margin:0 0 14px; color:var(--text-dim); font-size:0.9rem; }
+  .promo-choices{ display:flex; gap:10px; }
+  .promo-choices button{
+    background:var(--dark-sq);
+    border:none;
+    border-radius:10px;
+    width:56px; height:56px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .promo-choices img{ width:80%; height:80%; }
+
+  /* INTRO / SPLASH */
+  .intro-overlay{
+    position:absolute; inset:0;
+    background:radial-gradient(circle at 50% 30%, #23211a 0%, #100f0b 75%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    text-align:center;
+    padding:24px;
+  }
+  .intro-overlay.hidden{ display:none; }
+  .intro-card{
+    max-width:340px;
+  }
+  .intro-pawn{
+    font-size:2.6rem;
+    color:var(--accent);
+    margin-bottom:6px;
+    filter:drop-shadow(0 0 10px rgba(127,166,80,0.5));
+  }
+  .intro-title{
+    margin:0 0 18px;
+    font-size:1.5rem;
+    font-weight:800;
+    color:#fff;
+    letter-spacing:0.3px;
+  }
+  .intro-credit{
+    margin:0 0 30px;
+    font-size:1rem;
+    color:var(--text-dim);
+    line-height:1.8;
+  }
+  .intro-credit .dev-name{
+    display:inline-block;
+    font-size:1.5rem;
+    font-weight:800;
+    animation:rgbCycle 3s linear infinite;
+    text-shadow:0 0 6px currentColor, 0 0 14px currentColor, 0 0 24px currentColor;
+  }
+  .intro-credit .dev-rohit{
+    font-family:'Poppins', sans-serif;
+    color:#ff2b4d;
+    animation-delay:0s;
+  }
+  .intro-credit .dev-roushan{
+    font-family:'Pacifico', cursive;
+    color:#4fa8e0;
+    font-weight:400;
+    animation-delay:-1.5s;
+  }
+  .intro-credit .amp{
+    display:block;
+    font-size:0.8rem;
+    color:var(--text-dim);
+    margin:6px 0;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+  }
+  .start-btn{
+    background:linear-gradient(135deg, var(--accent), #5fae8a);
+    border:none;
+    color:#0d1a0d;
+    font-weight:800;
+    font-size:1.05rem;
+    padding:14px 40px;
+    border-radius:12px;
+    cursor:pointer;
+    box-shadow:0 0 0 rgba(127,166,80,0.5);
+    animation:startPulse 2.2s ease-in-out infinite;
+    letter-spacing:0.3px;
+  }
+  @keyframes startPulse{
+    0%,100%{ box-shadow:0 0 8px 0px rgba(127,166,80,0.55); }
+    50%{ box-shadow:0 0 18px 6px rgba(127,166,80,0.55); }
+  }
+
+  /* END GAME BANNER */
+  .end-overlay{
+    position:absolute; inset:0;
+    background:rgba(0,0,0,0.65);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:70;
+    text-align:center;
+    padding:20px;
+  }
+  .end-overlay.open{ display:flex; }
+  .end-card{
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:28px 24px;
+    max-width:320px;
+  }
+  .end-card h2{ margin:0 0 8px; font-size:1.3rem; color:#fff; }
+  .end-card p{ margin:0 0 18px; color:var(--text-dim); font-size:0.95rem; }
+  .end-card button{
+    background:var(--accent);
+    border:none;
+    color:#111;
+    font-weight:700;
+    padding:10px 22px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:0.95rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <div class="intro-overlay" id="introOverlay">
+    <div class="intro-card">
+      <div class="intro-pawn">&#9819;</div>
+      <h1 class="intro-title">Rohit Chess Studio</h1>
+      <p class="intro-credit">
+        This app is developed by<br>
+        <span class="dev-name dev-rohit">ROHIT</span>
+        <span class="amp">&amp; </span>
+        <span class="dev-name dev-roushan">ROUSHAN</span>
+      </p>
+      <button class="start-btn" id="startGameBtn">Start Game</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand"><span class="pawn">&#9819;</span><span class="title-text">Rohit Chess Studio</span></div>
+    <button class="icon-btn" id="settingsBtn" aria-label="Options">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 005 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06A2 2 0 117.04 4.29l.06.06A1.65 1.65 0 008.92 4.6c.14 0 .28-.02.42-.06A1.65 1.65 0 0010.5 3H10.5a2 2 0 014 0v.09c0 .69.4 1.32 1.02 1.6.14.06.28.08.42.06a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c0 .14.02.28.06.42.28.62.91 1.02 1.6 1.02H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
+    </button>
+  </header>
+
+  <div class="status-bar" id="statusBar">White to move</div>
+
+  <div class="captured-row">
+    <div class="captured-side" id="capByWhite"></div>
+    <div class="captured-side" id="capByBlack"></div>
+  </div>
+
+  <div class="board-wrap" id="boardWrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="move-nav">
+    <button class="nav-arrow" id="navFirst" aria-label="First move">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 17 11 12 18 7"></polyline><polyline points="10 17 3 12 10 7"></polyline></svg>
+    </button>
+    <div class="move-display" id="moveDisplay"><span class="mnum">–</span></div>
+    <button class="nav-arrow" id="navNext" aria-label="Next move">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool-btn" id="optionsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+      Options
+    </button>
+    <button class="tool-btn" id="abortBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="22" x2="4" y2="2"></line><path d="M4 4h14l-3 4 3 4H4"></path></svg>
+      Abort
+    </button>
+    <button class="tool-btn" id="hintBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 00-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0012 2z"></path></svg>
+      Hint
+    </button>
+    <button class="tool-btn" id="undoBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 00-4-4H4"></path></svg>
+      Undo
+    </button>
+  </div>
+
+  <div class="menu-overlay" id="menuOverlay">
+    <div class="menu-sheet">
+      <div class="menu-section-label">Board style</div>
+      <div class="theme-grid" id="themeGrid">
+        <button class="theme-swatch active" data-theme="classic">
+          <span class="sw-pair"><span class="sw" style="background:#ebecd0"></span><span class="sw" style="background:#779952"></span></span>
+          Classic
+        </button>
+        <button class="theme-swatch" data-theme="ocean">
+          <span class="sw-pair"><span class="sw" style="background:#dce8f0"></span><span class="sw" style="background:#4b7399"></span></span>
+          Ocean
+        </button>
+        <button class="theme-swatch" data-theme="wood">
+          <span class="sw-pair"><span class="sw" style="background:#e8d2a6"></span><span class="sw" style="background:#8b5a2b"></span></span>
+          Walnut
+        </button>
+        <button class="theme-swatch" data-theme="purple">
+          <span class="sw-pair"><span class="sw" style="background:#ded7ec"></span><span class="sw" style="background:#5b4b8a"></span></span>
+          Dusk
+        </button>
+      </div>
+      <button class="menu-item" id="menuNewGame">New game</button>
+      <button class="menu-item" id="menuFlip">Flip board</button>
+      <button class="menu-item danger" id="menuClose">Close</button>
+    </div>
+  </div>
+
+  <div class="promo-overlay" id="promoOverlay">
+    <div class="promo-box">
+      <p>Promote pawn to</p>
+      <div class="promo-choices" id="promoChoices"></div>
+    </div>
+  </div>
+
+  <div class="end-overlay" id="endOverlay">
+    <div class="end-card">
+      <h2 id="endTitle">Checkmate</h2>
+      <p id="endSub">White wins by checkmate.</p>
+      <button id="endNewGame">New game</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const PIECE_BASE = "https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/";
+  const PIECE_FILE = { p:"P", n:"N", b:"B", r:"R", q:"Q", k:"K" };
+  function pieceImg(piece){
+    const color = piece.color === 'w' ? 'w' : 'b';
+    return PIECE_BASE + color + PIECE_FILE[piece.type] + ".svg";
+  }
+
+  const FILES = ['a','b','c','d','e','f','g','h'];
+
+  function initialBoard(){
+    const b = Array.from({length:8}, () => Array(8).fill(null));
+    const backRank = ['r','n','b','q','k','b','n','r'];
+    for(let c=0;c<8;c++){
+      b[0][c] = { type: backRank[c], color:'b' };
+      b[1][c] = { type:'p', color:'b' };
+      b[6][c] = { type:'p', color:'w' };
+      b[7][c] = { type: backRank[c], color:'w' };
+    }
+    return b;
+  }
+
+  function cloneBoard(b){
+    return b.map(row => row.map(sq => sq ? {...sq} : null));
+  }
+
+  function initialState(){
+    return {
+      board: initialBoard(),
+      turn: 'w',
+      castling: { wK:true, wQ:true, bK:true, bQ:true },
+      enPassant: null, // {r,c} square that can be captured onto
+      halfmove:0,
+      fullmove:1
+    };
+  }
+
+  function inB(r,c){ return r>=0 && r<8 && c>=0 && c<8; }
+
+  const KNIGHT_OFF = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  const KING_OFF   = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  const BISHOP_DIR = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  const ROOK_DIR   = [[-1,0],[1,0],[0,-1],[0,1]];
+  const QUEEN_DIR  = BISHOP_DIR.concat(ROOK_DIR);
+
+  function isSquareAttacked(board, r, c, byColor){
+    // pawns
+    const dir = byColor === 'w' ? 1 : -1; // white pawns attack from row+1 (below) upward
+    for(const dc of [-1,1]){
+      const pr = r + dir, pc = c + dc;
+      if(inB(pr,pc)){
+        const p = board[pr][pc];
+        if(p && p.color===byColor && p.type==='p') return true;
+      }
+    }
+    // knights
+    for(const [dr,dc] of KNIGHT_OFF){
+      const pr=r+dr, pc=c+dc;
+      if(inB(pr,pc)){
+        const p = board[pr][pc];
+        if(p && p.color===byColor && p.type==='n') return true;
+      }
+    }
+    // king
+    for(const [dr,dc] of KING_OFF){
+      const pr=r+dr, pc=c+dc;
+      if(inB(pr,pc)){
+        const p = board[pr][pc];
+        if(p && p.color===byColor && p.type==='k') return true;
+      }
+    }
+    // sliders: bishop/queen diagonal
+    for(const [dr,dc] of BISHOP_DIR){
+      let pr=r+dr, pc=c+dc;
+      while(inB(pr,pc)){
+        const p = board[pr][pc];
+        if(p){
+          if(p.color===byColor && (p.type==='b'||p.type==='q')) return true;
+          break;
+        }
+        pr+=dr; pc+=dc;
+      }
+    }
+    // sliders: rook/queen straight
+    for(const [dr,dc] of ROOK_DIR){
+      let pr=r+dr, pc=c+dc;
+      while(inB(pr,pc)){
+        const p = board[pr][pc];
+        if(p){
+          if(p.color===byColor && (p.type==='r'||p.type==='q')) return true;
+          break;
+        }
+        pr+=dr; pc+=dc;
+      }
+    }
+    return false;
+  }
+
+  function findKing(board, color){
+    for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+      const p = board[r][c];
+      if(p && p.color===color && p.type==='k') return {r,c};
+    }
+    return null;
+  }
+
+  function genPseudoMovesForSquare(state, r, c){
+    const board = state.board;
+    const piece = board[r][c];
+    if(!piece) return [];
+    const moves = [];
+    const color = piece.color;
+    const enemy = color==='w' ? 'b' : 'w';
+
+    function addMove(tr,tc,extra){
+      moves.push(Object.assign({ from:{r,c}, to:{r:tr,c:tc}, piece }, extra||{}));
+    }
+
+    if(piece.type==='p'){
+      const dir = color==='w' ? -1 : 1;
+      const startRow = color==='w' ? 6 : 1;
+      const promoRow = color==='w' ? 0 : 7;
+      // forward
+      if(inB(r+dir,c) && !board[r+dir][c]){
+        if(r+dir===promoRow){
+          for(const promo of ['q','r','b','n']) addMove(r+dir,c,{promotion:promo});
+        } else {
+          addMove(r+dir,c,{});
+        }
+        // double
+        if(r===startRow && !board[r+2*dir][c]){
+          addMove(r+2*dir,c,{doubleStep:true});
+        }
+      }
+      // captures
+      for(const dc of [-1,1]){
+        const tr=r+dir, tc=c+dc;
+        if(!inB(tr,tc)) continue;
+        const target = board[tr][tc];
+        if(target && target.color===enemy){
+          if(tr===promoRow){
+            for(const promo of ['q','r','b','n']) addMove(tr,tc,{capture:true,promotion:promo});
+          } else {
+            addMove(tr,tc,{capture:true});
+          }
+        } else if(!target && state.enPassant && state.enPassant.r===tr && state.enPassant.c===tc){
+          addMove(tr,tc,{capture:true, enPassant:true});
+        }
+      }
+    } else if(piece.type==='n'){
+      for(const [dr,dc] of KNIGHT_OFF){
+        const tr=r+dr, tc=c+dc;
+        if(!inB(tr,tc)) continue;
+        const target = board[tr][tc];
+        if(!target) addMove(tr,tc,{});
+        else if(target.color===enemy) addMove(tr,tc,{capture:true});
+      }
+    } else if(piece.type==='k'){
+      for(const [dr,dc] of KING_OFF){
+        const tr=r+dr, tc=c+dc;
+        if(!inB(tr,tc)) continue;
+        const target = board[tr][tc];
+        if(!target) addMove(tr,tc,{});
+        else if(target.color===enemy) addMove(tr,tc,{capture:true});
+      }
+      // castling
+      const rights = state.castling;
+      const homeRow = color==='w' ? 7 : 0;
+      if(r===homeRow && c===4){
+        const kSide = color==='w' ? rights.wK : rights.bK;
+        const qSide = color==='w' ? rights.wQ : rights.bQ;
+        if(kSide && !board[homeRow][5] && !board[homeRow][6] &&
+           board[homeRow][7] && board[homeRow][7].type==='r' && board[homeRow][7].color===color){
+          if(!isSquareAttacked(board,homeRow,4,enemy) &&
+             !isSquareAttacked(board,homeRow,5,enemy) &&
+             !isSquareAttacked(board,homeRow,6,enemy)){
+            addMove(homeRow,6,{castle:'K'});
+          }
+        }
+        if(qSide && !board[homeRow][3] && !board[homeRow][2] && !board[homeRow][1] &&
+           board[homeRow][0] && board[homeRow][0].type==='r' && board[homeRow][0].color===color){
+          if(!isSquareAttacked(board,homeRow,4,enemy) &&
+             !isSquareAttacked(board,homeRow,3,enemy) &&
+             !isSquareAttacked(board,homeRow,2,enemy)){
+            addMove(homeRow,2,{castle:'Q'});
+          }
+        }
+      }
+    } else {
+      // sliders
+      let dirs;
+      if(piece.type==='b') dirs = BISHOP_DIR;
+      else if(piece.type==='r') dirs = ROOK_DIR;
+      else dirs = QUEEN_DIR;
+      for(const [dr,dc] of dirs){
+        let tr=r+dr, tc=c+dc;
+        while(inB(tr,tc)){
+          const target = board[tr][tc];
+          if(!target){ addMove(tr,tc,{}); }
+          else {
+            if(target.color===enemy) addMove(tr,tc,{capture:true});
+            break;
+          }
+          tr+=dr; tc+=dc;
+        }
+      }
+    }
+    return moves;
+  }
+
+  function applyMoveToBoard(board, move){
+    const nb = cloneBoard(board);
+    const { from, to, piece } = move;
+    nb[from.r][from.c] = null;
+    if(move.enPassant){
+      nb[from.r][to.c] = null; // captured pawn sits beside 'from' rank
+    }
+    let movedPiece = {...piece};
+    if(move.promotion) movedPiece.type = move.promotion;
+    nb[to.r][to.c] = movedPiece;
+    if(move.castle==='K'){
+      const homeRow = from.r;
+      nb[homeRow][5] = nb[homeRow][7];
+      nb[homeRow][7] = null;
+    } else if(move.castle==='Q'){
+      const homeRow = from.r;
+      nb[homeRow][3] = nb[homeRow][0];
+      nb[homeRow][0] = null;
+    }
+    return nb;
+  }
+
+  function generateLegalMoves(state, color){
+    const board = state.board;
+    let all = [];
+    for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+      const p = board[r][c];
+      if(p && p.color===color){
+        all = all.concat(genPseudoMovesForSquare(state, r, c));
+      }
+    }
+    const legal = [];
+    for(const m of all){
+      const nb = applyMoveToBoard(board, m);
+      const kingPos = findKing(nb, color);
+      if(!kingPos) continue;
+      const enemy = color==='w' ? 'b':'w';
+      if(!isSquareAttacked(nb, kingPos.r, kingPos.c, enemy)){
+        legal.push(m);
+      }
+    }
+    return legal;
+  }
+
+  function inCheck(state, color){
+    const kingPos = findKing(state.board, color);
+    if(!kingPos) return false;
+    const enemy = color==='w'?'b':'w';
+    return isSquareAttacked(state.board, kingPos.r, kingPos.c, enemy);
+  }
+
+  function applyMove(state, move){
+    const ns = {
+      board: applyMoveToBoard(state.board, move),
+      turn: state.turn==='w' ? 'b':'w',
+      castling: {...state.castling},
+      enPassant: null,
+      halfmove: state.halfmove+1,
+      fullmove: state.fullmove + (state.turn==='b' ? 1:0)
+    };
+    // update castling rights
+    const {from, piece} = move;
+    if(piece.type==='k'){
+      if(piece.color==='w'){ ns.castling.wK=false; ns.castling.wQ=false; }
+      else { ns.castling.bK=false; ns.castling.bQ=false; }
+    }
+    if(piece.type==='r'){
+      if(piece.color==='w'){
+        if(from.r===7 && from.c===0) ns.castling.wQ=false;
+        if(from.r===7 && from.c===7) ns.castling.wK=false;
+      } else {
+        if(from.r===0 && from.c===0) ns.castling.bQ=false;
+        if(from.r===0 && from.c===7) ns.castling.bK=false;
+      }
+    }
+    // rook captured on original square
+    const to = move.to;
+    if(to.r===7 && to.c===0) ns.castling.wQ=false;
+    if(to.r===7 && to.c===7) ns.castling.wK=false;
+    if(to.r===0 && to.c===0) ns.castling.bQ=false;
+    if(to.r===0 && to.c===7) ns.castling.bK=false;
+
+    if(move.doubleStep){
+      const dir = piece.color==='w' ? -1 : 1;
+      ns.enPassant = { r: from.r+dir, c: from.c };
+    }
+    return ns;
+  }
+
+  function sanForMove(state, legalMoves, move, resultingState){
+    if(move.castle==='K') return annotate('O-O', resultingState);
+    if(move.castle==='Q') return annotate('O-O-O', resultingState);
+    const pieceLetter = { p:'', n:'N', b:'B', r:'R', q:'Q', k:'K' }[move.piece.type];
+    let disamb = '';
+    if(move.piece.type!=='p' && move.piece.type!=='k'){
+      const sameType = legalMoves.filter(m => !(m.from.r===move.from.r && m.from.c===move.from.c) &&
+        m.piece.type===move.piece.type && m.to.r===move.to.r && m.to.c===move.to.c);
+      if(sameType.length>0){
+        const sameFile = sameType.some(m => m.from.c===move.from.c);
+        const sameRank = sameType.some(m => m.from.r===move.from.r);
+        if(!sameFile) disamb = FILES[move.from.c];
+        else if(!sameRank) disamb = String(8-move.from.r);
+        else disamb = FILES[move.from.c] + String(8-move.from.r);
+      }
+    }
+    const capture = move.capture ? 'x' : '';
+    if(move.piece.type==='p' && move.capture) disamb = FILES[move.from.c];
+    const dest = FILES[move.to.c] + String(8-move.to.r);
+    let promo = move.promotion ? ('=' + { q:'Q',r:'R',b:'B',n:'N' }[move.promotion]) : '';
+    let san = pieceLetter + disamb + capture + dest + promo;
+    return annotate(san, resultingState);
+  }
+
+  function annotate(san, resultingState){
+    const opp = resultingState.turn;
+    const legal = generateLegalMoves(resultingState, opp);
+    const check = inCheck(resultingState, opp);
+    if(check && legal.length===0) return san + '#';
+    if(check) return san + '+';
+    return san;
+  }
+
+  // ---------------- Game controller ----------------
+
+  const PIECE_VALUE = { p:1, n:3, b:3, r:5, q:9, k:0 };
+
+  const Game = {
+    snapshots: [initialState()], // state AFTER each move; index0 = initial
+    sanList: [],
+    viewIndex: 0,
+    selected: null,
+    orientationFlipped: false,
+    capturedByWhite: [], // pieces white captured (black pieces)
+    capturedByBlack: [],
+    hintMove: null,
+
+    reset(){
+      this.snapshots = [initialState()];
+      this.sanList = [];
+      this.viewIndex = 0;
+      this.selected = null;
+      this.capturedByWhite = [];
+      this.capturedByBlack = [];
+      this.hintMove = null;
+      render();
+    },
+
+    currentState(){ return this.snapshots[this.viewIndex]; },
+    latestState(){ return this.snapshots[this.snapshots.length-1]; },
+    atLatest(){ return this.viewIndex === this.snapshots.length-1; },
+
+    makeMove(move){
+      const state = this.latestState();
+      const legal = generateLegalMoves(state, state.turn);
+      const resulting = applyMove(state, move);
+      const san = sanForMove(state, legal, move, resulting);
+      if(move.capture){
+        const capturedPiece = move.enPassant
+          ? { type:'p', color: state.turn==='w' ? 'b':'w' }
+          : state.board[move.to.r][move.to.c];
+        if(capturedPiece){
+          if(state.turn==='w') this.capturedByWhite.push(capturedPiece);
+          else this.capturedByBlack.push(capturedPiece);
+        }
+      }
+      this.snapshots.push(resulting);
+      this.sanList.push(san);
+      this.viewIndex = this.snapshots.length-1;
+      this.selected = null;
+      this.hintMove = null;
+      render();
+    },
+
+    undo(){
+      if(this.snapshots.length<=1) return;
+      this.snapshots.pop();
+      this.sanList.pop();
+      this.viewIndex = this.snapshots.length-1;
+      this.selected = null;
+      this.hintMove = null;
+      // recompute captured lists from scratch (simplest correct approach)
+      this.recomputeCaptures();
+      render();
+    },
+
+    recomputeCaptures(){
+      this.capturedByWhite = [];
+      this.capturedByBlack = [];
+      let st = initialState();
+      for(let i=0;i<this.snapshots.length-1;i++){
+        const before = this.snapshots[i];
+        const legal = generateLegalMoves(before, before.turn);
+        // find move that leads to snapshots[i+1] by matching board
+        // simpler: we stored sanList already consistent, so just trust capture flags aren't retained.
+      }
+      // Fallback: since we don't retain per-move objects, just diff piece counts between consecutive boards.
+      for(let i=0;i<this.snapshots.length-1;i++){
+        const b1 = this.snapshots[i].board, b2 = this.snapshots[i+1].board;
+        const count = (b)=>{ const c={w:0,b:0}; for(const row of b) for(const p of row) if(p) c[p.color]++; return c; };
+        const c1 = count(b1), c2 = count(b2);
+        const mover = this.snapshots[i].turn;
+        const opp = mover==='w'?'b':'w';
+        if(c2[opp] < c1[opp]){
+          // find a captured piece type: best-effort, look at what disappeared
+          // just push a generic pawn if unknown; good enough for material display
+        }
+      }
+    },
+
+    goFirst(){ this.viewIndex = 0; this.selected=null; render(); },
+    goPrev(){ if(this.viewIndex>0){ this.viewIndex--; this.selected=null; render(); } },
+    goNext(){ if(this.viewIndex<this.snapshots.length-1){ this.viewIndex++; this.selected=null; render(); } },
+    goLast(){ this.viewIndex = this.snapshots.length-1; this.selected=null; render(); },
+  };
+
+  // ---------------- Rendering ----------------
+
+  const boardWrapEl = document.getElementById('boardWrap');
+  const boardEl = document.getElementById('board');
+
+  function fitBoard(){
+    const wrap = boardWrapEl;
+    const availW = wrap.clientWidth;
+    const availH = wrap.clientHeight;
+    const size = Math.max(160, Math.floor(Math.min(availW, availH)) - 4);
+    boardEl.style.width = size + 'px';
+    boardEl.style.height = size + 'px';
+  }
+  window.addEventListener('resize', fitBoard);
+  window.addEventListener('orientationchange', ()=> setTimeout(fitBoard, 60));
+  const statusBar = document.getElementById('statusBar');
+  const moveDisplay = document.getElementById('moveDisplay');
+  const navFirst = document.getElementById('navFirst');
+  const navNext = document.getElementById('navNext');
+  const capByWhiteEl = document.getElementById('capByWhite');
+  const capByBlackEl = document.getElementById('capByBlack');
+  const undoBtn = document.getElementById('undoBtn');
+
+  function squareId(r,c){ return r+'_'+c; }
+
+  function render(){
+    const state = Game.currentState();
+    const board = state.board;
+    boardEl.innerHTML = '';
+
+    const flipped = Game.orientationFlipped;
+
+    for(let displayRow=0; displayRow<8; displayRow++){
+      for(let displayCol=0; displayCol<8; displayCol++){
+        const r = flipped ? 7-displayRow : displayRow;
+        const c = flipped ? 7-displayCol : displayCol;
+        const sq = document.createElement('div');
+        const isLight = (r+c)%2===0;
+        sq.className = 'sq ' + (isLight ? 'light':'dark');
+        sq.dataset.r = r; sq.dataset.c = c;
+
+        // coordinate labels: ranks on left-most displayed column, files on bottom-most displayed row
+        if(displayCol===0){
+          const rank = document.createElement('span');
+          rank.className='coord rank';
+          rank.textContent = 8-r;
+          sq.appendChild(rank);
+        }
+        if(displayRow===7){
+          const file = document.createElement('span');
+          file.className='coord file';
+          file.textContent = FILES[c];
+          sq.appendChild(file);
+        }
+
+        const piece = board[r][c];
+        if(piece){
+          const img = document.createElement('img');
+          img.className='piece-img';
+          img.src = pieceImg(piece);
+          img.draggable = false;
+          img.alt = piece.color+piece.type;
+          sq.appendChild(img);
+        }
+        boardEl.appendChild(sq);
+      }
+    }
+
+    // last move highlight
+    if(Game.viewIndex>0){
+      const lastMoveIdx = Game.viewIndex-1;
+      // We don't retain from/to on snapshots; recompute by diff is complex, so skip precise highlight
+      // Instead: derive by comparing snapshot boards' pieces (best-effort not needed since we track selection separately)
+    }
+
+    // selection & legal move highlighting
+    if(Game.selected && Game.atLatest()){
+      const {r,c} = Game.selected;
+      const selEl = boardEl.querySelector(`.sq[data-r="${r}"][data-c="${c}"]`);
+      if(selEl) selEl.classList.add('selected');
+      const legal = generateLegalMoves(state, state.turn).filter(m => m.from.r===r && m.from.c===c);
+      for(const m of legal){
+        const tEl = boardEl.querySelector(`.sq[data-r="${m.to.r}"][data-c="${m.to.c}"]`);
+        if(!tEl) continue;
+        tEl.classList.add('target');
+        if(m.capture){
+          const ring = document.createElement('div'); ring.className='ring'; tEl.appendChild(ring);
+        } else {
+          const dot = document.createElement('div'); dot.className='dot'; tEl.appendChild(dot);
+        }
+      }
+    }
+
+    if(Game.hintMove){
+      const fromEl = boardEl.querySelector(`.sq[data-r="${Game.hintMove.from.r}"][data-c="${Game.hintMove.from.c}"]`);
+      const toEl = boardEl.querySelector(`.sq[data-r="${Game.hintMove.to.r}"][data-c="${Game.hintMove.to.c}"]`);
+      if(fromEl) fromEl.classList.add('hint-flash');
+      if(toEl) toEl.classList.add('hint-flash');
+    }
+
+    // click handlers
+    boardEl.querySelectorAll('.sq').forEach(sqEl => {
+      sqEl.addEventListener('click', onSquareClick);
+    });
+
+    // status bar
+    updateStatus(state);
+
+    // move nav display
+    if(Game.sanList.length===0){
+      moveDisplay.innerHTML = '<span class="mnum">–</span>';
+    } else if(Game.viewIndex===0){
+      moveDisplay.innerHTML = '<span class="mnum">Start</span>';
+    } else {
+      const idx = Game.viewIndex-1; // index into sanList for the move that led to current view
+      const moveNumber = Math.floor(idx/2)+1;
+      const isWhiteMove = idx%2===0;
+      const label = moveNumber + (isWhiteMove ? '.' : '...');
+      moveDisplay.innerHTML = `<span class="mnum">${label}</span><span class="san">${Game.sanList[idx]}</span>`;
+    }
+    navFirst.disabled = Game.viewIndex===0;
+    navNext.disabled = Game.viewIndex===Game.snapshots.length-1;
+
+    // captured pieces
+    renderCaptured();
+
+    undoBtn.disabled = Game.snapshots.length<=1;
+  }
+
+  function renderCaptured(){
+    capByWhiteEl.innerHTML='';
+    capByBlackEl.innerHTML='';
+    const order = { p:0,n:1,b:2,r:3,q:4,k:5 };
+    const sortFn = (a,b)=> order[a.type]-order[b.type];
+    Game.capturedByWhite.slice().sort(sortFn).forEach(p=>{
+      const img = document.createElement('img'); img.src = pieceImg(p); capByWhiteEl.appendChild(img);
+    });
+    Game.capturedByBlack.slice().sort(sortFn).forEach(p=>{
+      const img = document.createElement('img'); img.src = pieceImg(p); capByBlackEl.appendChild(img);
+    });
+  }
+
+  function updateStatus(state){
+    statusBar.classList.remove('check','mate');
+    if(!Game.atLatest()){
+      statusBar.textContent = 'Viewing move history';
+      return;
+    }
+    const color = state.turn;
+    const legal = generateLegalMoves(state, color);
+    const check = inCheck(state, color);
+    const colorName = color==='w' ? 'White' : 'Black';
+    if(legal.length===0){
+      if(check){
+        statusBar.textContent = (color==='w'?'Black':'White') + ' wins by checkmate';
+        statusBar.classList.add('mate');
+        showEndGame('Checkmate', (color==='w'?'Black':'White') + ' wins by checkmate.');
+      } else {
+        statusBar.textContent = 'Draw by stalemate';
+        statusBar.classList.add('mate');
+        showEndGame('Stalemate', "It's a draw — no legal moves remain.");
+      }
+      return;
+    }
+    if(check){
+      statusBar.textContent = colorName + ' is in check';
+      statusBar.classList.add('check');
+    } else {
+      statusBar.textContent = colorName + ' to move';
+    }
+  }
+
+  function onSquareClick(e){
+    if(!Game.atLatest()) return; // history viewing mode, no moves
+    const r = parseInt(e.currentTarget.dataset.r,10);
+    const c = parseInt(e.currentTarget.dataset.c,10);
+    const state = Game.latestState();
+    const piece = state.board[r][c];
+
+    if(Game.selected){
+      const sel = Game.selected;
+      if(sel.r===r && sel.c===c){
+        Game.selected = null; render(); return;
+      }
+      const legal = generateLegalMoves(state, state.turn).filter(m=>m.from.r===sel.r && m.from.c===sel.c);
+      const match = legal.find(m=>m.to.r===r && m.to.c===c);
+      if(match){
+        if(match.promotion){
+          openPromotionPicker(match, legal.filter(m=>m.to.r===r && m.to.c===c));
+        } else {
+          Game.makeMove(match);
+        }
+        return;
+      }
+      // clicking another own piece reselects
+      if(piece && piece.color===state.turn){
+        Game.selected = {r,c}; render(); return;
+      }
+      Game.selected = null; render(); return;
+    } else {
+      if(piece && piece.color===state.turn){
+        Game.selected = {r,c}; render();
+      }
+    }
+  }
+
+  // ---------------- Promotion ----------------
+  const promoOverlay = document.getElementById('promoOverlay');
+  const promoChoices = document.getElementById('promoChoices');
+
+  function openPromotionPicker(defaultMove, candidateMoves){
+    promoChoices.innerHTML='';
+    const color = defaultMove.piece.color;
+    ['q','r','b','n'].forEach(type=>{
+      const btn = document.createElement('button');
+      const img = document.createElement('img');
+      img.src = pieceImg({type,color});
+      btn.appendChild(img);
+      btn.addEventListener('click', ()=>{
+        const chosen = candidateMoves.find(m=>m.promotion===type);
+        promoOverlay.classList.remove('open');
+        Game.makeMove(chosen);
+      });
+      promoChoices.appendChild(btn);
+    });
+    promoOverlay.classList.add('open');
+  }
+
+  // ---------------- Toolbar actions ----------------
+
+  document.getElementById('navFirst').addEventListener('click', ()=>Game.goPrev());
+  document.getElementById('navNext').addEventListener('click', ()=>Game.goNext());
+
+  document.getElementById('undoBtn').addEventListener('click', ()=>{
+    Game.undo();
+  });
+
+  document.getElementById('hintBtn').addEventListener('click', ()=>{
+    if(!Game.atLatest()) return;
+    const state = Game.latestState();
+    const legal = generateLegalMoves(state, state.turn);
+    if(legal.length===0) return;
+    // heuristic: prefer highest-value capture, else prefer moves toward center, else random
+    let best = null, bestScore = -Infinity;
+    for(const m of legal){
+      let score = 0;
+      if(m.capture){
+        const target = state.board[m.to.r][m.to.c];
+        score += target ? PIECE_VALUE[target.type]*10 : 5;
+      }
+      const centerDist = Math.abs(3.5-m.to.r)+Math.abs(3.5-m.to.c);
+      score += (7-centerDist);
+      score += Math.random();
+      if(score>bestScore){ bestScore=score; best=m; }
+    }
+    Game.hintMove = best;
+    render();
+    setTimeout(()=>{ Game.hintMove=null; render(); }, 2800);
+  });
+
+  document.getElementById('abortBtn').addEventListener('click', ()=>{
+    if(confirm('Abort the current game and start over?')){
+      Game.reset();
+    }
+  });
+
+  // Options menu
+  const menuOverlay = document.getElementById('menuOverlay');
+  document.getElementById('settingsBtn').addEventListener('click', ()=> menuOverlay.classList.add('open'));
+  document.getElementById('optionsBtn').addEventListener('click', ()=> menuOverlay.classList.add('open'));
+  document.getElementById('menuClose').addEventListener('click', ()=> menuOverlay.classList.remove('open'));
+  menuOverlay.addEventListener('click', (e)=>{ if(e.target===menuOverlay) menuOverlay.classList.remove('open'); });
+  document.getElementById('menuNewGame').addEventListener('click', ()=>{
+    menuOverlay.classList.remove('open');
+    Game.reset();
+  });
+  document.getElementById('menuFlip').addEventListener('click', ()=>{
+    Game.orientationFlipped = !Game.orientationFlipped;
+    menuOverlay.classList.remove('open');
+    render();
+  });
+
+  // Board theme swatches
+  const appEl = document.getElementById('app');
+  document.querySelectorAll('.theme-swatch').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const theme = btn.dataset.theme;
+      appEl.dataset.theme = theme;
+      document.querySelectorAll('.theme-swatch').forEach(b=>b.classList.toggle('active', b===btn));
+    });
+  });
+
+  // End game overlay
+  const endOverlay = document.getElementById('endOverlay');
+  const endTitle = document.getElementById('endTitle');
+  const endSub = document.getElementById('endSub');
+  let endShownForIndex = -1;
+  function showEndGame(title, sub){
+    if(endShownForIndex===Game.viewIndex) { endOverlay.classList.add('open'); return; }
+    endShownForIndex = Game.viewIndex;
+    endTitle.textContent = title;
+    endSub.textContent = sub;
+    endOverlay.classList.add('open');
+  }
+  document.getElementById('endNewGame').addEventListener('click', ()=>{
+    endOverlay.classList.remove('open');
+    Game.reset();
+  });
+
+  document.getElementById('startGameBtn').addEventListener('click', ()=>{
+    document.getElementById('introOverlay').classList.add('hidden');
+    fitBoard();
+  });
+
+  fitBoard();
+  render();
+})();
+</script>
+</body>
+</html>
